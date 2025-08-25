@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: listview-postgres
+    environment:
+      POSTGRES_DB: listviewdb
+      POSTGRES_USER: listview_user
+      POSTGRES_PASSWORD: listview_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - listview-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listview_user -d listviewdb"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Spring Boot Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: listview-app
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_USERNAME: listview_user
+      DB_PASSWORD: listview_pass
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/listviewdb
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - listview-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  # Redis (Optional - for caching)
+  redis:
+    image: redis:7-alpine
+    container_name: listview-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - listview-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  listview-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

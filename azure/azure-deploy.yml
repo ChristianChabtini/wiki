@@ -1,0 +1,67 @@
+# Azure Container Instances deployment template
+
+apiVersion: 2021-03-01
+location: eastus
+name: listview-app-deployment
+properties:
+  containers:
+  - name: listview-app
+    properties:
+      image: listviewapp:latest
+      resources:
+        requests:
+          cpu: 1.0
+          memoryInGb: 2.0
+      ports:
+      - port: 8080
+        protocol: TCP
+      environmentVariables:
+      - name: SPRING_PROFILES_ACTIVE
+        value: azure
+      - name: DB_USERNAME
+        secureValue: listview_user
+      - name: DB_PASSWORD
+        secureValue: listview_pass
+      - name: SPRING_DATASOURCE_URL
+        value: jdbc:postgresql://listview-postgres.postgres.database.azure.com:5432/listviewdb
+      
+  - name: postgres
+    properties:
+      image: postgres:15-alpine
+      resources:
+        requests:
+          cpu: 0.5
+          memoryInGb: 1.0
+      ports:
+      - port: 5432
+        protocol: TCP
+      environmentVariables:
+      - name: POSTGRES_DB
+        value: listviewdb
+      - name: POSTGRES_USER
+        value: listview_user
+      - name: POSTGRES_PASSWORD
+        secureValue: listview_pass
+      volumeMounts:
+      - name: postgres-storage
+        mountPath: /var/lib/postgresql/data
+
+  osType: Linux
+  restartPolicy: Always
+  ipAddress:
+    type: Public
+    ports:
+    - protocol: TCP
+      port: 8080
+    dnsNameLabel: listview-app-unique-name
+  
+  volumes:
+  - name: postgres-storage
+    azureFile:
+      shareName: postgres-data
+      storageAccountName: listviewstorage
+      storageAccountKey: YOUR_STORAGE_KEY
+
+tags:
+  Environment: Production
+  Application: ListViewApp
