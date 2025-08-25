@@ -1,0 +1,62 @@
+# Docker-specific configuration
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/listviewdb}
+    username: ${DB_USERNAME:listview_user}
+    password: ${DB_PASSWORD:listview_pass}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 900000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+
+# Server configuration for container
+server:
+  port: 8080
+  address: 0.0.0.0
+  servlet:
+    context-path: /
+
+# Actuator configuration for container health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+# Logging configuration for container
+logging:
+  level:
+    com.example.listviewapp: INFO
+    org.springframework.batch: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

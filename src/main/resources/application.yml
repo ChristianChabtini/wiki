@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: listview-app
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/listviewdb
+    username: ${DB_USERNAME:listview_user}
+    password: ${DB_PASSWORD:listview_pass}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    defer-datasource-initialization: true
+  
+  batch:
+    job:
+      enabled: false  # Disable automatic job execution on startup
+    jdbc:
+      initialize-schema: always
+  
+  # Static content serving
+  web:
+    resources:
+      static-locations: classpath:/static/
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    context-path: /
+
+# Management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Logging configuration
+logging:
+  level:
+    com.example.listviewapp: INFO
+    org.springframework.batch: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Custom application properties
+app:
+  batch:
+    chunk-size: 10
+    thread-pool-size: 5
